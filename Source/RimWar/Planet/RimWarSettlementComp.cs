@@ -705,6 +705,11 @@ namespace RimWar.Planet
                             Messages.Message("Will not trade with hostile factions", MessageTypeDefOf.RejectInput);
                             return false;
                         }
+                        if (!WorldUtility.PlayerSettlementAcceptsTradersFrom(s, this.parent.Faction))
+                        {
+                            Messages.Message("No colonist at " + s.Label + " holds the title " + this.parent.Faction.Name + " traders require", MessageTypeDefOf.RejectInput);
+                            return false;
+                        }
                         target = s;
                         //send caravan
                         int relationsCost = -15;
@@ -825,6 +830,11 @@ namespace RimWar.Planet
                 {
                     GUI.color = ColorLibrary.RedReadable;
                     return "RW_DestinationHostile".Translate();
+                }
+                if (!WorldUtility.PlayerSettlementAcceptsTradersFrom(s, this.parent.Faction))
+                {
+                    GUI.color = ColorLibrary.RedReadable;
+                    return "Title required to trade";
                 }
             }
 

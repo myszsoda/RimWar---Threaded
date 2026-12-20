@@ -110,6 +110,10 @@ namespace RimWar.Planet
             {
                 return;
             }
+            if (!WorldUtility.PlayerSettlementAcceptsTradersFrom(target as Settlement, faction))
+            {
+                return;
+            }
             if (!(Mathf.RoundToInt(rwsComp.RimWarPoints * .5f) >= points || ignoreRestrictions))
             {
                 return;

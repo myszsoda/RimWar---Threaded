@@ -1720,6 +1720,38 @@ namespace RimWar.Planet
             return false;
         }
 
+        public static bool PlayerSettlementAcceptsTradersFrom(RimWorld.Planet.Settlement settlement, Faction faction)
+        {
+            MainThread.Verify();
+            if (settlement == null || faction == null || settlement.Faction != Faction.OfPlayer || !settlement.HasMap)
+            {
+                return true;
+            }
+            List<TraderKindDef> traderKinds = faction.def.caravanTraderKinds;
+            if (traderKinds.NullOrEmpty())
+            {
+                return true;
+            }
+            return TraderKindProbe.AnyTraderKindAllowed(traderKinds, settlement.Map, faction);
+        }
+
+        private sealed class TraderKindProbe : IncidentWorker_TraderCaravanArrival
+        {
+            private static readonly TraderKindProbe instance = new TraderKindProbe { def = IncidentDefOf.TraderCaravanArrival };
+
+            public static bool AnyTraderKindAllowed(List<TraderKindDef> traderKinds, Map map, Faction faction)
+            {
+                for (int i = 0; i < traderKinds.Count; i++)
+                {
+                    if (instance.TraderKindCommonality(traderKinds[i], map, faction) > 0f)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
         public static bool FactionCanTrade(Faction faction)
         {
             for (int i = 0; i < Find.FactionManager.AllFactionsListForReading.Count; i++)
