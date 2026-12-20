@@ -1653,50 +1653,65 @@ namespace RimWar.Planet
                 for (int i = 0; i < woList.Count; i++)
                 {
                     WarObject rwo = woList[i] as WarObject;
-                    if (rwo != null)
+                    if (rwo == null)
                     {
-                        if (rwo.rimwarData != null && rwo.rimwarData.RimWarFaction != null)
+                        continue;
+                    }
+
+                    if (rwo.rimwarData == null || rwo.rimwarData.RimWarFaction == null)
+                    {
+                        continue;
+                    }
+
+                    List<RimWarData> rwdList = WorldUtility.Get_WCPT().RimWarData;
+                    for (int j = 0; j < rwdList.Count; j++)
+                    {
+                        RimWarData rwd = rwdList[j];
+                        if (rwd != null && rwd.RimWarFaction != null &&
+                            rwd.RimWarFaction != rwo.Faction &&
+                            rwd.RimWarFaction.Name == rwo.Faction.Name)
                         {
-                            List<RimWarData> rwdList = WorldUtility.Get_WCPT().RimWarData;
-                            for (int j = 0; j < rwdList.Count; j++)
-                            {
-                                RimWarData rwd = rwdList[j];
-                                if (rwd != null && rwd.RimWarFaction != null)
-                                {
-                                    if (rwd.RimWarFaction != rwo.Faction)
-                                    {
-                                        if (rwd.RimWarFaction.Name == rwo.Faction.Name)
-                                        {
-                                            rwo.SetFaction(rwd.RimWarFaction);
-                                        }
-                                    }
-                                }
-                            }
+                            rwo.SetFaction(rwd.RimWarFaction);
                         }
                     }
                 }
             }
         }
 
-        public static void CreateFactionRelation(Faction thisFaction, Faction otherFaction)
+        public static FactionRelation CreateFactionRelation(Faction thisFaction, Faction otherFaction)
         {
+            if (thisFaction == null || otherFaction == null || thisFaction == otherFaction)
+            {
+                return null;
+            }
+
             //Log.Message("creating relation between " + thisFaction.Name + " and " + otherFaction.Name);
             List<FactionRelation> fr = Traverse.Create(root: thisFaction).Field(name: "relations").GetValue<List<FactionRelation>>();
-            if (fr == null || fr.Count <= 0)
+            if (fr == null)
             {
                 fr = new List<FactionRelation>();
-                fr.Clear();
-            }
-            if (thisFaction != otherFaction)
-            {
-                FactionRelation _fr = new FactionRelation();
-                _fr.other = otherFaction;
-                _fr.baseGoodwill = Rand.Range(-100, 100);
-                _fr.kind = FactionRelationKind.Neutral;
-                _fr.CheckKindThresholds(thisFaction, false, "", GlobalTargetInfo.Invalid, out _);
-                fr.Add(_fr);
                 Traverse.Create(root: thisFaction).Field(name: "relations").SetValue(fr);
             }
+
+            // Never create a duplicate; this also makes nested calls for the same pair harmless
+            for (int i = 0; i < fr.Count; i++)
+            {
+                if (fr[i].other == otherFaction)
+                {
+                    return fr[i];
+                }
+            }
+
+            FactionRelation _fr = new FactionRelation();
+            _fr.other = otherFaction;
+            _fr.baseGoodwill = Rand.Range(-100, 100);
+            _fr.kind = FactionRelationKind.Neutral;
+
+            // Add BEFORE the threshold check so a re-entrant RelationWith finds it instead of creating it again.
+            fr.Add(_fr);
+
+            _fr.CheckKindThresholds(thisFaction, false, "", GlobalTargetInfo.Invalid, out _);
+            return _fr;
         }
 
         public static bool IsValidSettlement(WorldObject wo)

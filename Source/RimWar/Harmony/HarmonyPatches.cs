@@ -633,10 +633,11 @@ namespace RimWar.Harmony
             private static bool Prefix(Faction __instance, List<FactionRelation> ___relations, Faction other,
                                        ref FactionRelation __result, bool allowNull = false)
             {
-                if (other == __instance)
+                if (other == null || other == __instance || ___relations == null)
                 {
                     return true;
                 }
+
                 for (int i = 0; i < ___relations.Count; i++)
                 {
                     if (___relations[i].other == other)
@@ -645,11 +646,13 @@ namespace RimWar.Harmony
                         return false;
                     }
                 }
+
                 if (!allowNull)
                 {
-                    WorldUtility.CreateFactionRelation(__instance, other);
-                    //Log.Message("forced faction relation between " + __instance.Name + " and " + other.Name);
+                    __result = WorldUtility.CreateFactionRelation(__instance, other);
+                    return false;
                 }
+
                 __result = null;
                 return false;
             }
